@@ -226,26 +226,26 @@
     let interval = null;
     let audioReady = false;
     
-    function createChime() {
+    function createGong() {
       const sampleRate = 44100;
-      const duration = 0.6;
+      const duration = 1.5;
       const numSamples = sampleRate * duration;
       const buffer = new Float32Array(numSamples);
       
-      const frequencies = [523.25, 659.25, 783.99];
+      const fundamental = 220;
+      const harmonics = [1, 2.4, 3.8, 5.1];
+      const amplitudes = [1, 0.6, 0.3, 0.15];
       
       for (let i = 0; i < numSamples; i++) {
         const t = i / sampleRate;
         let sample = 0;
         
-        frequencies.forEach((freq, idx) => {
-          const noteStart = idx * 0.12;
-          const noteEnd = noteStart + 0.35;
-          if (t >= noteStart && t < noteEnd) {
-            const noteT = t - noteStart;
-            const envelope = Math.exp(-noteT * 6) * 0.3;
-            sample += Math.sin(2 * Math.PI * freq * noteT) * envelope;
-          }
+        const envelope = Math.exp(-t * 2.5) * 0.4;
+        
+        harmonics.forEach((h, idx) => {
+          const freq = fundamental * h;
+          const vibrato = 1 + Math.sin(t * 6) * 0.002;
+          sample += Math.sin(2 * Math.PI * freq * vibrato * t) * amplitudes[idx] * envelope;
         });
         
         buffer[i] = sample;
@@ -283,7 +283,7 @@
       return URL.createObjectURL(blob);
     }
     
-    const chimeUrl = createChime();
+    const chimeUrl = createGong();
     const chimeAudio = new Audio(chimeUrl);
     chimeAudio.preload = 'auto';
     
