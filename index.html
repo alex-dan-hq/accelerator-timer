@@ -224,50 +224,84 @@
     let seconds = PITCH_DURATION;
     let totalSeconds = PITCH_DURATION;
     let interval = null;
-    let audioCtx = null;
-    let audioUnlocked = false;
-
-    function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
+    let audioReady = false;
+    
+    function createChime() {
+      const sampleRate = 44100;
+      const duration = 0.6;
+      const numSamples = sampleRate * duration;
+      const buffer = new Float32Array(numSamples);
+      
+      const frequencies = [523.25, 659.25, 783.99];
+      
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        let sample = 0;
+        
+        frequencies.forEach((freq, idx) => {
+          const noteStart = idx * 0.12;
+          const noteEnd = noteStart + 0.35;
+          if (t >= noteStart && t < noteEnd) {
+            const noteT = t - noteStart;
+            const envelope = Math.exp(-noteT * 6) * 0.3;
+            sample += Math.sin(2 * Math.PI * freq * noteT) * envelope;
+          }
+        });
+        
+        buffer[i] = sample;
       }
       
-      if (!audioUnlocked) {
-        const buffer = audioCtx.createBuffer(1, 1, 22050);
-        const source = audioCtx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(audioCtx.destination);
-        source.start(0);
-        audioUnlocked = true;
+      const wavBuffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(wavBuffer);
+      
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+      
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+      
+      for (let i = 0; i < numSamples; i++) {
+        const s = Math.max(-1, Math.min(1, buffer[i]));
+        view.setInt16(44 + i * 2, s * 32767, true);
       }
+      
+      const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+      return URL.createObjectURL(blob);
     }
-
+    
+    const chimeUrl = createChime();
+    const chimeAudio = new Audio(chimeUrl);
+    chimeAudio.preload = 'auto';
+    
     function playChime() {
-      initAudio();
-      
-      const notes = [523.25, 659.25, 783.99];
-      const noteDuration = 0.15;
-      
-      notes.forEach((freq, i) => {
-        const oscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-        
-        oscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-        
-        oscillator.frequency.value = freq;
-        oscillator.type = 'sine';
-        
-        const startTime = audioCtx.currentTime + (i * 0.12);
-        gainNode.gain.setValueAtTime(0, startTime);
-        gainNode.gain.linearRampToValueAtTime(0.25, startTime + 0.02);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + noteDuration + 0.2);
-        
-        oscillator.start(startTime);
-        oscillator.stop(startTime + noteDuration + 0.3);
+      if (!audioReady) return;
+      chimeAudio.currentTime = 0;
+      chimeAudio.play().catch(() => {});
+    }
+    
+    function initAudio() {
+      if (audioReady) return;
+      chimeAudio.play().then(() => {
+        audioReady = true;
+        chimeAudio.pause();
+        chimeAudio.currentTime = 0;
+        document.getElementById('testSound').textContent = 'Test sound ✓';
+      }).catch(() => {
+        chimeAudio.load();
       });
     }
 
