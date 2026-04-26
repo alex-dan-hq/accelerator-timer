@@ -225,6 +225,7 @@
     let totalSeconds = PITCH_DURATION;
     let interval = null;
     let audioCtx = null;
+    let audioUnlocked = false;
 
     function initAudio() {
       if (!audioCtx) {
@@ -232,6 +233,15 @@
       }
       if (audioCtx.state === 'suspended') {
         audioCtx.resume();
+      }
+      
+      if (!audioUnlocked) {
+        const buffer = audioCtx.createBuffer(1, 1, 22050);
+        const source = audioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audioCtx.destination);
+        source.start(0);
+        audioUnlocked = true;
       }
     }
 
@@ -378,21 +388,41 @@
       }
     }
 
-    mainBtn.addEventListener('click', () => {
+    function unlockAndMain() {
       initAudio();
       handleMain();
+    }
+
+    mainBtn.addEventListener('click', unlockAndMain);
+    mainBtn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      unlockAndMain();
     });
+    
     resetBtn.addEventListener('click', reset);
-    document.getElementById('testSound').addEventListener('click', playChime);
+    
+    const testBtn = document.getElementById('testSound');
+    testBtn.addEventListener('click', () => {
+      initAudio();
+      playChime();
+    });
+    testBtn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      initAudio();
+      playChime();
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.code === 'Space') {
         e.preventDefault();
+        initAudio();
         handleMain();
       } else if (e.code === 'Escape' || e.code === 'KeyR') {
         reset();
       }
     });
+
+    document.body.addEventListener('touchstart', initAudio, { once: true });
 
     updateDisplay();
   </script>
