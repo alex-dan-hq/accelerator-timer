@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pitch Timer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0F0F10;
+      --bg-surface: #151516;
+      --bg-elevated: #1F2023;
+      --border-subtle: #26272B;
+      --text-primary: #EEEFF1;
+      --text-secondary: #8A8F98;
+      --text-tertiary: #5C5F66;
+      --accent: #5E6AD2;
+      --accent-hover: #6B76DC;
+      --danger: #F2555A;
+      --warning: #F2C94C;
+      --success: #4CB782;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+      --transition: 150ms ease;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(24px, 5vw, 48px);
+      padding: 24px;
+    }
+
+    .phase {
+      font-size: clamp(16px, 4vw, 32px);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text-secondary);
+      transition: color var(--transition);
+    }
+
+    .phase.pitch {
+      color: var(--accent);
+    }
+
+    .phase.feedback {
+      color: var(--warning);
+    }
+
+    .time {
+      font-size: clamp(80px, 25vw, 280px);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      transition: color var(--transition);
+    }
+
+    .time.warning {
+      color: var(--warning);
+    }
+
+    .time.danger {
+      color: var(--danger);
+    }
+
+    .controls {
+      display: flex;
+      gap: clamp(12px, 2vw, 24px);
+    }
+
+    button {
+      font-family: inherit;
+      font-size: clamp(16px, 2.5vw, 24px);
+      font-weight: 500;
+      padding: clamp(12px, 2vw, 20px) clamp(24px, 4vw, 48px);
+      border: none;
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: all var(--transition);
+      outline: none;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-secondary:hover {
+      color: var(--text-primary);
+      border-color: var(--text-tertiary);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    .progress {
+      width: clamp(200px, 50vw, 500px);
+      height: clamp(3px, 0.5vw, 6px);
+      background: var(--border-subtle);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--accent);
+      transition: width 1s linear, background var(--transition);
+    }
+
+    .progress-bar.warning {
+      background: var(--warning);
+    }
+
+    .progress-bar.danger {
+      background: var(--danger);
+    }
+
+    .hint {
+      font-size: clamp(14px, 2vw, 20px);
+      color: var(--text-tertiary);
+      margin-top: 8px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="phase" id="phase">Ready</div>
+    <div class="time" id="time">3:00</div>
+    <div class="progress">
+      <div class="progress-bar" id="progress" style="width: 100%"></div>
+    </div>
+    <div class="controls">
+      <button class="btn-primary" id="mainBtn">Start Pitch</button>
+      <button class="btn-secondary hidden" id="resetBtn">Reset</button>
+    </div>
+    <div class="hint" id="hint">Press Space or click to control</div>
+  </div>
+
+  <script>
+    const PITCH_DURATION = 3 * 60;
+    const FEEDBACK_DURATION = 7 * 60;
+
+    const phaseEl = document.getElementById('phase');
+    const timeEl = document.getElementById('time');
+    const progressEl = document.getElementById('progress');
+    const mainBtn = document.getElementById('mainBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const hintEl = document.getElementById('hint');
+
+    let state = 'ready';
+    let seconds = PITCH_DURATION;
+    let totalSeconds = PITCH_DURATION;
+    let interval = null;
+
+    function formatTime(s) {
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function updateDisplay() {
+      timeEl.textContent = formatTime(seconds);
+      
+      const percent = (seconds / totalSeconds) * 100;
+      progressEl.style.width = `${percent}%`;
+
+      timeEl.classList.remove('warning', 'danger');
+      progressEl.classList.remove('warning', 'danger');
+
+      if (state === 'pitch' || state === 'feedback') {
+        if (seconds <= 10) {
+          timeEl.classList.add('danger');
+          progressEl.classList.add('danger');
+        } else if (seconds <= 30) {
+          timeEl.classList.add('warning');
+          progressEl.classList.add('warning');
+        }
+      }
+    }
+
+    function tick() {
+      if (seconds > 0) {
+        seconds--;
+        updateDisplay();
+      } else {
+        clearInterval(interval);
+        interval = null;
+        
+        if (state === 'pitch') {
+          startFeedback();
+        } else if (state === 'feedback') {
+          state = 'done';
+          phaseEl.textContent = 'Time\'s Up';
+          phaseEl.className = 'phase';
+          mainBtn.textContent = 'Next Founder';
+          hintEl.textContent = 'Click to reset for next founder';
+        }
+      }
+    }
+
+    function startPitch() {
+      state = 'pitch';
+      seconds = PITCH_DURATION;
+      totalSeconds = PITCH_DURATION;
+      
+      phaseEl.textContent = 'Pitch';
+      phaseEl.className = 'phase pitch';
+      mainBtn.textContent = 'Skip to Feedback';
+      resetBtn.classList.remove('hidden');
+      hintEl.textContent = 'Click to skip to Q&A';
+      
+      updateDisplay();
+      interval = setInterval(tick, 1000);
+    }
+
+    function startFeedback() {
+      if (interval) {
+        clearInterval(interval);
+      }
+      
+      state = 'feedback';
+      seconds = FEEDBACK_DURATION;
+      totalSeconds = FEEDBACK_DURATION;
+      
+      phaseEl.textContent = 'Feedback';
+      phaseEl.className = 'phase feedback';
+      mainBtn.textContent = 'End Session';
+      hintEl.textContent = 'Q&A in progress';
+      
+      updateDisplay();
+      interval = setInterval(tick, 1000);
+    }
+
+    function reset() {
+      if (interval) {
+        clearInterval(interval);
+        interval = null;
+      }
+      
+      state = 'ready';
+      seconds = PITCH_DURATION;
+      totalSeconds = PITCH_DURATION;
+      
+      phaseEl.textContent = 'Ready';
+      phaseEl.className = 'phase';
+      timeEl.classList.remove('warning', 'danger');
+      progressEl.classList.remove('warning', 'danger');
+      mainBtn.textContent = 'Start Pitch';
+      resetBtn.classList.add('hidden');
+      hintEl.textContent = 'Press Space or click to control';
+      
+      updateDisplay();
+    }
+
+    function handleMain() {
+      switch (state) {
+        case 'ready':
+          startPitch();
+          break;
+        case 'pitch':
+          startFeedback();
+          break;
+        case 'feedback':
+        case 'done':
+          reset();
+          break;
+      }
+    }
+
+    mainBtn.addEventListener('click', handleMain);
+    resetBtn.addEventListener('click', reset);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        handleMain();
+      } else if (e.code === 'Escape' || e.code === 'KeyR') {
+        reset();
+      }
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
