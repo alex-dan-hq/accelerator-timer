@@ -173,9 +173,29 @@
     .hidden {
       display: none;
     }
+
+    .test-sound {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      font-size: 12px;
+      padding: 6px 10px;
+      background: transparent;
+      color: var(--text-tertiary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      opacity: 0.4;
+      cursor: pointer;
+      transition: opacity var(--transition);
+    }
+
+    .test-sound:hover {
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
+  <button class="test-sound" id="testSound">Test sound</button>
   <div class="container">
     <div class="phase" id="phase">Ready</div>
     <div class="time" id="time">3:00</div>
@@ -265,10 +285,10 @@
         interval = null;
         
         if (state === 'pitch') {
-          playBeep(660, 0.2, 2);
+          playBeep(880, 0.2, 1);
           startFeedback();
         } else if (state === 'feedback') {
-          playBeep(880, 0.3, 3);
+          playBeep(880, 0.2, 1);
           state = 'done';
           phaseEl.textContent = 'Time\'s Up';
           phaseEl.className = 'phase';
@@ -349,6 +369,7 @@
 
     mainBtn.addEventListener('click', handleMain);
     resetBtn.addEventListener('click', reset);
+    document.getElementById('testSound').addEventListener('click', () => playBeep(880, 0.2, 1));
 
     document.addEventListener('keydown', (e) => {
       if (e.code === 'Space') {
