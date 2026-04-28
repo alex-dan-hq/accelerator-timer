@@ -284,17 +284,27 @@
     }
     
     const chimeUrl = createGong();
-    const chimeAudio = new Audio(chimeUrl);
+    let chimeAudio = new Audio(chimeUrl);
     chimeAudio.preload = 'auto';
     
+    function reloadAudio() {
+      chimeAudio = new Audio(chimeUrl);
+      chimeAudio.preload = 'auto';
+      chimeAudio.load();
+    }
+    
     function playChime() {
-      if (!audioReady) return;
       chimeAudio.currentTime = 0;
-      chimeAudio.play().catch(() => {});
+      const playPromise = chimeAudio.play();
+      if (playPromise) {
+        playPromise.catch(() => {
+          reloadAudio();
+          chimeAudio.play().catch(() => {});
+        });
+      }
     }
     
     function initAudio() {
-      if (audioReady) return;
       chimeAudio.play().then(() => {
         audioReady = true;
         chimeAudio.pause();
@@ -304,6 +314,23 @@
         chimeAudio.load();
       });
     }
+    
+    function keepAudioAlive() {
+      if (audioReady) {
+        chimeAudio.load();
+      }
+    }
+    
+    setInterval(keepAudioAlive, 25000);
+    
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        reloadAudio();
+        if (audioReady) {
+          chimeAudio.load();
+        }
+      }
+    });
 
     function formatTime(s) {
       const mins = Math.floor(s / 60);
@@ -335,6 +362,10 @@
       if (seconds > 0) {
         seconds--;
         updateDisplay();
+        
+        if (seconds === 5) {
+          chimeAudio.load();
+        }
       } else {
         clearInterval(interval);
         interval = null;
