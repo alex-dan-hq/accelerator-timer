@@ -2,494 +2,1012 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pitch Timer</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Presentation Timer</title>
   <style>
     :root {
-      --bg-base: #0F0F10;
-      --bg-surface: #151516;
-      --bg-elevated: #1F2023;
-      --border-subtle: #26272B;
-      --text-primary: #EEEFF1;
-      --text-secondary: #8A8F98;
-      --text-tertiary: #5C5F66;
-      --accent: #5E6AD2;
-      --accent-hover: #6B76DC;
-      --danger: #F2555A;
-      --warning: #F2C94C;
-      --success: #4CB782;
-      --radius-md: 6px;
-      --radius-lg: 8px;
-      --transition: 150ms ease;
+      --bg: #0d0e10;
+      --panel: rgba(18, 20, 23, 0.52);
+      --panel-soft: rgba(255, 255, 255, 0.035);
+      --line: rgba(255, 255, 255, 0.12);
+      --text: #f2f4f7;
+      --muted: rgba(242, 244, 247, 0.45);
+      --quiet: rgba(242, 244, 247, 0.28);
+      --accent: rgba(242, 244, 247, 0.72);
+      --accent-strong: rgba(242, 244, 247, 0.72);
+      --feedback: rgba(242, 244, 247, 0.72);
+      --danger: #c95757;
+      --button: rgba(255, 255, 255, 0.055);
+      --button-hover: rgba(255, 255, 255, 0.11);
+      --radius: 8px;
+      --shadow: 0 24px 90px rgba(0, 0, 0, 0.36);
+      --ease: 160ms ease;
     }
 
     * {
-      margin: 0;
-      padding: 0;
       box-sizing: border-box;
     }
 
+    html,
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg-base);
-      color: var(--text-primary);
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      user-select: none;
-      padding: 32px;
-      overflow: hidden;
+      min-height: 100%;
+      margin: 0;
     }
 
-    .container {
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Arial, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .app {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: clamp(10px, 2vh, 22px);
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+    }
+
+    .topbar,
+    .setup,
+    .controls {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+    }
+
+    .topbar {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: clamp(16px, 3vh, 32px);
-      width: 100%;
-      height: 100%;
+      justify-content: space-between;
+      gap: 16px;
+      opacity: 0.22;
+      transition: opacity var(--ease);
+    }
+
+    .topbar:hover,
+    .topbar:focus-within {
+      opacity: 0.88;
+    }
+
+    .identity {
+      min-width: 0;
+    }
+
+    .mode-label {
+      color: var(--quiet);
+      font-size: clamp(11px, 1.3vw, 15px);
+      font-weight: 600;
+      line-height: 1.2;
+      text-transform: uppercase;
     }
 
     .phase {
-      font-size: clamp(18px, 5vw, 40px);
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 3px;
-      color: var(--text-secondary);
-      transition: color var(--transition);
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: clamp(15px, 2.2vw, 28px);
+      font-weight: 700;
+      line-height: 1.1;
     }
 
-    .phase.pitch {
-      color: var(--accent);
+    .phase.is-timer,
+    .phase.is-pitch {
+      color: var(--accent-strong);
     }
 
-    .phase.feedback {
-      color: var(--warning);
+    .phase.is-feedback {
+      color: var(--feedback);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .small-button {
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: var(--radius);
+      background: var(--button);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 650;
+      transition: background var(--ease), transform var(--ease);
+    }
+
+    .small-button:hover {
+      background: var(--button-hover);
+    }
+
+    .small-button:active {
+      transform: translateY(1px);
+    }
+
+    .stage {
+      width: min(1180px, 100%);
+      min-height: 0;
+      margin: 0 auto;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: clamp(12px, 2vh, 22px);
+    }
+
+    .time-wrap {
+      min-width: 0;
+      text-align: center;
     }
 
     .time {
-      font-size: clamp(120px, 40vw, 420px);
-      font-weight: 600;
+      display: block;
+      width: 100%;
+      color: var(--text);
+      font-size: clamp(106px, min(34vw, 52vh), 468px);
+      font-weight: 760;
       font-variant-numeric: tabular-nums;
-      letter-spacing: -0.05em;
-      line-height: 0.85;
-      transition: color var(--transition);
+      line-height: 0.95;
+      letter-spacing: 0;
+      transition: color var(--ease), transform var(--ease);
     }
 
-    .time.warning {
-      color: var(--warning);
+    .time.is-warning {
+      color: var(--feedback);
     }
 
-    .time.danger {
+    .time.is-danger {
       color: var(--danger);
+    }
+
+    .time.pulse {
+      transform: scale(1.018);
+    }
+
+    .progress {
+      width: 100%;
+      height: clamp(4px, 0.7vw, 8px);
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent-strong);
+      transform-origin: left center;
+      transition: transform 120ms linear, background var(--ease);
+    }
+
+    .progress-bar.is-feedback,
+    .progress-bar.is-warning {
+      background: var(--feedback);
+    }
+
+    .progress-bar.is-danger {
+      background: var(--danger);
     }
 
     .controls {
       display: flex;
-      gap: clamp(12px, 2vw, 24px);
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      opacity: 0.18;
+      transition: opacity var(--ease);
     }
 
-    button {
-      font-family: inherit;
-      font-size: clamp(18px, 3vw, 28px);
-      font-weight: 500;
-      padding: clamp(14px, 2.5vw, 24px) clamp(32px, 5vw, 64px);
-      border: none;
-      border-radius: var(--radius-lg);
-      cursor: pointer;
-      transition: all var(--transition);
-      outline: none;
-      touch-action: manipulation;
+    .controls:hover,
+    .controls:focus-within {
+      opacity: 0.88;
     }
 
-    button:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: white;
-    }
-
-    .btn-primary:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn-primary:active {
-      transform: scale(0.98);
-    }
-
-    .btn-secondary {
+    .primary-button {
+      min-width: min(180px, 100%);
+      min-height: clamp(36px, 5vh, 46px);
+      padding: 0 clamp(18px, 3vw, 32px);
+      border-radius: var(--radius);
+      font-size: clamp(14px, 1.7vw, 18px);
+      font-weight: 700;
+      transition: background var(--ease), transform var(--ease), color var(--ease), border-color var(--ease);
+      border: 1px solid var(--line);
       background: transparent;
-      color: var(--text-secondary);
-      border: 1px solid var(--border-subtle);
+      color: var(--muted);
+      box-shadow: none;
     }
 
-    .btn-secondary:hover {
-      color: var(--text-primary);
-      border-color: var(--text-tertiary);
+    .primary-button:hover {
+      background: var(--button-hover);
+      color: var(--text);
     }
 
-    .btn-secondary:active {
-      transform: scale(0.98);
+    .primary-button:active {
+      transform: translateY(1px);
     }
 
-    .progress {
-      width: clamp(280px, 60vw, 700px);
-      height: clamp(4px, 0.8vw, 8px);
-      background: var(--border-subtle);
-      border-radius: 4px;
-      overflow: hidden;
+    .setup {
+      display: grid;
+      grid-template-columns: minmax(260px, 1.1fr) repeat(3, minmax(185px, 0.85fr));
+      align-items: stretch;
+      gap: 10px;
+      padding-top: 2px;
+      opacity: 0.18;
+      transition: opacity var(--ease);
     }
 
-    .progress-bar {
-      height: 100%;
-      background: var(--accent);
-      transition: width 1s linear, background var(--transition);
+    .setup:hover,
+    .setup:focus-within {
+      opacity: 0.9;
     }
 
-    .progress-bar.warning {
-      background: var(--warning);
+    .app.settings-collapsed .setup {
+      display: none;
     }
 
-    .progress-bar.danger {
-      background: var(--danger);
+    .field-group {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
     }
 
-    .hint {
-      font-size: clamp(14px, 2.5vw, 24px);
-      color: var(--text-tertiary);
-      margin-top: clamp(8px, 2vh, 16px);
+    .field-title {
+      margin-bottom: 9px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .segments,
+    .time-inputs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .segments {
+      align-items: center;
+    }
+
+    .segment,
+    .test-sound {
+      min-height: 42px;
+      border-radius: 7px;
+      background: var(--button);
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 700;
+      transition: background var(--ease), color var(--ease), transform var(--ease);
+    }
+
+    .segment {
+      flex: 1;
+      padding: 0 12px;
+    }
+
+    .test-sound {
+      width: 100%;
+      padding: 0 12px;
+    }
+
+    .segment.is-active {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text);
+    }
+
+    .segment:hover,
+    .test-sound:hover {
+      background: var(--button-hover);
+      color: var(--text);
+    }
+
+    .segment.is-active:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--text);
+    }
+
+    .segment:active,
+    .test-sound:active {
+      transform: translateY(1px);
+    }
+
+    .time-inputs {
+      align-items: center;
+    }
+
+    .time-field {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .time-field label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--quiet);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .time-field input {
+      width: 100%;
+      height: 42px;
+      padding: 0 10px;
+      border: 1px solid #3b4049;
+      border-radius: 7px;
+      background: rgba(0, 0, 0, 0.16);
+      color: var(--text);
+      font-size: 19px;
+      font-weight: 720;
+      text-align: center;
     }
 
     .hidden {
       display: none;
     }
 
-    .test-sound {
-      position: fixed;
-      bottom: 16px;
-      left: 16px;
-      font-size: 12px;
-      padding: 6px 10px;
-      background: transparent;
-      color: var(--text-tertiary);
-      border: 1px solid var(--border-subtle);
-      border-radius: 4px;
-      opacity: 0.4;
-      cursor: pointer;
-      transition: opacity var(--transition);
+    body.flash {
+      animation: screen-flash 520ms ease;
     }
 
-    .test-sound:hover {
-      opacity: 1;
+    @keyframes screen-flash {
+      0% {
+        background-color: #32363f;
+      }
+      100% {
+        background-color: var(--bg);
+      }
+    }
+
+    @media (max-width: 920px) {
+      body {
+        overflow: auto;
+      }
+
+      .app {
+        min-height: 100dvh;
+        grid-template-rows: auto auto auto auto;
+      }
+
+      .setup {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .field-group.mode-group {
+        grid-column: 1 / -1;
+      }
+
+      .stage {
+        min-height: 40vh;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .top-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .small-button {
+        min-height: 38px;
+        font-size: 14px;
+      }
+
+      .setup {
+        grid-template-columns: 1fr;
+      }
+
+      .field-group.mode-group {
+        grid-column: auto;
+      }
+
+      .time {
+        font-size: clamp(84px, 28vw, 170px);
+      }
+
+      .primary-button {
+        width: 100%;
+      }
     }
   </style>
 </head>
 <body>
-  <button class="test-sound" id="testSound">Test sound</button>
-  <div class="container">
-    <div class="phase" id="phase">Ready</div>
-    <div class="time" id="time">3:00</div>
-    <div class="progress">
-      <div class="progress-bar" id="progress" style="width: 100%"></div>
-    </div>
-    <div class="controls">
-      <button class="btn-primary" id="mainBtn">Start Pitch</button>
-      <button class="btn-secondary hidden" id="resetBtn">Reset</button>
-    </div>
-    <div class="hint" id="hint">Press Space or click to control</div>
-  </div>
+  <main class="app" id="app">
+    <header class="topbar">
+      <div class="identity">
+        <div class="mode-label" id="modeLabel">Timer</div>
+        <div class="phase" id="phase">Ready</div>
+      </div>
+      <div class="top-actions">
+        <button class="small-button" id="settingsToggle" type="button" aria-expanded="false">Setup</button>
+      </div>
+    </header>
+
+    <section class="stage" id="stage" aria-live="polite">
+      <div class="time-wrap">
+        <time class="time" id="time" datetime="PT3M">3:00</time>
+      </div>
+      <div class="progress" aria-hidden="true">
+        <div class="progress-bar" id="progress"></div>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Timer controls">
+      <button class="primary-button" id="primaryBtn" type="button">Start</button>
+    </section>
+
+    <section class="setup" id="setup" aria-label="Timer setup">
+      <div class="field-group mode-group">
+        <div class="field-title">Mode</div>
+        <div class="segments" role="tablist" aria-label="Timer mode">
+          <button class="segment is-active" id="modeTimer" type="button" data-mode="timer">Timer</button>
+          <button class="segment" id="modeSequence" type="button" data-mode="sequence">Pitch + Feedback</button>
+        </div>
+      </div>
+
+      <div class="field-group" id="timerSettings">
+        <div class="field-title">Timer</div>
+        <div class="time-inputs">
+          <div class="time-field">
+            <label for="timerMinutes">Min</label>
+            <input id="timerMinutes" type="number" min="0" max="99" inputmode="numeric">
+          </div>
+          <div class="time-field">
+            <label for="timerSeconds">Sec</label>
+            <input id="timerSeconds" type="number" min="0" max="59" inputmode="numeric">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group" id="pitchSettings">
+        <div class="field-title">Presentation</div>
+        <div class="time-inputs">
+          <div class="time-field">
+            <label for="pitchMinutes">Min</label>
+            <input id="pitchMinutes" type="number" min="0" max="99" inputmode="numeric">
+          </div>
+          <div class="time-field">
+            <label for="pitchSeconds">Sec</label>
+            <input id="pitchSeconds" type="number" min="0" max="59" inputmode="numeric">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group" id="feedbackSettings">
+        <div class="field-title">Feedback</div>
+        <div class="time-inputs">
+          <div class="time-field">
+            <label for="feedbackMinutes">Min</label>
+            <input id="feedbackMinutes" type="number" min="0" max="99" inputmode="numeric">
+          </div>
+          <div class="time-field">
+            <label for="feedbackSeconds">Sec</label>
+            <input id="feedbackSeconds" type="number" min="0" max="59" inputmode="numeric">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group sound-group">
+        <div class="field-title">Sound</div>
+        <button class="test-sound" id="testSound" type="button">Test sound</button>
+      </div>
+    </section>
+  </main>
 
   <script>
-    const PITCH_DURATION = 3 * 60;
-    const FEEDBACK_DURATION = 7 * 60;
+    const DEFAULTS = {
+      mode: 'timer',
+      timerDuration: 3 * 60,
+      pitchDuration: 3 * 60,
+      feedbackDuration: 7 * 60,
+      setupVisible: false
+    };
 
+    const STORAGE_KEY = 'presentationTimerSettings.v2';
+    const WARNING_SECONDS = 30;
+    const DANGER_SECONDS = 10;
+
+    const appEl = document.getElementById('app');
+    const modeLabelEl = document.getElementById('modeLabel');
     const phaseEl = document.getElementById('phase');
     const timeEl = document.getElementById('time');
     const progressEl = document.getElementById('progress');
-    const mainBtn = document.getElementById('mainBtn');
-    const resetBtn = document.getElementById('resetBtn');
-    const hintEl = document.getElementById('hint');
+    const primaryBtn = document.getElementById('primaryBtn');
+    const settingsToggle = document.getElementById('settingsToggle');
+    const testSoundBtn = document.getElementById('testSound');
+    const stageEl = document.getElementById('stage');
+    const timerSettingsEl = document.getElementById('timerSettings');
+    const pitchSettingsEl = document.getElementById('pitchSettings');
+    const feedbackSettingsEl = document.getElementById('feedbackSettings');
 
+    const inputs = {
+      timerMinutes: document.getElementById('timerMinutes'),
+      timerSeconds: document.getElementById('timerSeconds'),
+      pitchMinutes: document.getElementById('pitchMinutes'),
+      pitchSeconds: document.getElementById('pitchSeconds'),
+      feedbackMinutes: document.getElementById('feedbackMinutes'),
+      feedbackSeconds: document.getElementById('feedbackSeconds')
+    };
+
+    const modeButtons = Array.from(document.querySelectorAll('.segment[data-mode]'));
+
+    let settings = loadSettings();
     let state = 'ready';
-    let seconds = PITCH_DURATION;
-    let totalSeconds = PITCH_DURATION;
-    let interval = null;
-    let audioReady = false;
-    
-    function createGong() {
-      const sampleRate = 44100;
-      const duration = 1.5;
-      const numSamples = sampleRate * duration;
-      const buffer = new Float32Array(numSamples);
-      
-      const fundamental = 220;
-      const harmonics = [1, 2.4, 3.8, 5.1];
-      const amplitudes = [1, 0.6, 0.3, 0.15];
-      
-      for (let i = 0; i < numSamples; i++) {
-        const t = i / sampleRate;
-        let sample = 0;
-        
-        const envelope = Math.exp(-t * 2.5) * 0.4;
-        
-        harmonics.forEach((h, idx) => {
-          const freq = fundamental * h;
-          const vibrato = 1 + Math.sin(t * 6) * 0.002;
-          sample += Math.sin(2 * Math.PI * freq * vibrato * t) * amplitudes[idx] * envelope;
-        });
-        
-        buffer[i] = sample;
+    let activePhase = settings.mode === 'sequence' ? 'pitch' : 'timer';
+    let totalMs = getDurationForPhase(activePhase) * 1000;
+    let remainingMs = totalMs;
+    let deadline = 0;
+    let ticker = null;
+    let audioContext = null;
+    let wakeLock = null;
+
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return sanitizeSettings({ ...DEFAULTS, ...saved });
+      } catch {
+        return { ...DEFAULTS };
       }
-      
-      const wavBuffer = new ArrayBuffer(44 + numSamples * 2);
-      const view = new DataView(wavBuffer);
-      
-      const writeString = (offset, str) => {
-        for (let i = 0; i < str.length; i++) {
-          view.setUint8(offset + i, str.charCodeAt(i));
-        }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      } catch {
+        // Some locked-down browser modes disable storage. The timer still works.
+      }
+    }
+
+    function sanitizeSettings(value) {
+      return {
+        mode: value.mode === 'sequence' ? 'sequence' : 'timer',
+        timerDuration: normalizeDuration(value.timerDuration, DEFAULTS.timerDuration),
+        pitchDuration: normalizeDuration(value.pitchDuration, DEFAULTS.pitchDuration),
+        feedbackDuration: normalizeDuration(value.feedbackDuration, DEFAULTS.feedbackDuration),
+        setupVisible: value.setupVisible !== false
       };
-      
-      writeString(0, 'RIFF');
-      view.setUint32(4, 36 + numSamples * 2, true);
-      writeString(8, 'WAVE');
-      writeString(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeString(36, 'data');
-      view.setUint32(40, numSamples * 2, true);
-      
-      for (let i = 0; i < numSamples; i++) {
-        const s = Math.max(-1, Math.min(1, buffer[i]));
-        view.setInt16(44 + i * 2, s * 32767, true);
+    }
+
+    function normalizeDuration(value, fallback) {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) {
+        return fallback;
       }
-      
-      const blob = new Blob([wavBuffer], { type: 'audio/wav' });
-      return URL.createObjectURL(blob);
+      return Math.max(1, Math.min(99 * 60 + 59, Math.round(numeric)));
     }
-    
-    const chimeUrl = createGong();
-    let chimeAudio = new Audio(chimeUrl);
-    chimeAudio.preload = 'auto';
-    
-    function reloadAudio() {
-      chimeAudio = new Audio(chimeUrl);
-      chimeAudio.preload = 'auto';
-      chimeAudio.load();
+
+    function durationFromInputs(minutesInput, secondsInput) {
+      const minutes = clampInteger(minutesInput.value, 0, 99);
+      const seconds = clampInteger(secondsInput.value, 0, 59);
+      return normalizeDuration(minutes * 60 + seconds, 1);
     }
-    
-    function playChime() {
-      chimeAudio.currentTime = 0;
-      const playPromise = chimeAudio.play();
-      if (playPromise) {
-        playPromise.catch(() => {
-          reloadAudio();
-          chimeAudio.play().catch(() => {});
-        });
+
+    function clampInteger(value, min, max) {
+      const numeric = Number.parseInt(value, 10);
+      if (!Number.isFinite(numeric)) {
+        return min;
       }
+      return Math.max(min, Math.min(max, numeric));
     }
-    
-    function initAudio() {
-      chimeAudio.play().then(() => {
-        audioReady = true;
-        chimeAudio.pause();
-        chimeAudio.currentTime = 0;
-        document.getElementById('testSound').textContent = 'Test sound ✓';
-      }).catch(() => {
-        chimeAudio.load();
+
+    function writeDurationInputs(prefix, duration) {
+      const minutes = Math.floor(duration / 60);
+      const seconds = duration % 60;
+      inputs[`${prefix}Minutes`].value = minutes;
+      inputs[`${prefix}Seconds`].value = seconds;
+    }
+
+    function readInputsToSettings() {
+      settings.timerDuration = durationFromInputs(inputs.timerMinutes, inputs.timerSeconds);
+      settings.pitchDuration = durationFromInputs(inputs.pitchMinutes, inputs.pitchSeconds);
+      settings.feedbackDuration = durationFromInputs(inputs.feedbackMinutes, inputs.feedbackSeconds);
+      saveSettings();
+    }
+
+    function syncInputs() {
+      writeDurationInputs('timer', settings.timerDuration);
+      writeDurationInputs('pitch', settings.pitchDuration);
+      writeDurationInputs('feedback', settings.feedbackDuration);
+    }
+
+    function getDurationForPhase(phase) {
+      if (phase === 'feedback') {
+        return settings.feedbackDuration;
+      }
+      if (phase === 'pitch') {
+        return settings.pitchDuration;
+      }
+      return settings.timerDuration;
+    }
+
+    function formatTime(seconds) {
+      const safeSeconds = Math.max(0, Math.ceil(seconds));
+      const minutes = Math.floor(safeSeconds / 60);
+      const remainder = safeSeconds % 60;
+      return `${minutes}:${remainder.toString().padStart(2, '0')}`;
+    }
+
+    function formatDatetime(seconds) {
+      return `PT${Math.max(0, Math.ceil(seconds))}S`;
+    }
+
+    function setMode(mode) {
+      settings.mode = mode === 'sequence' ? 'sequence' : 'timer';
+      activePhase = settings.mode === 'sequence' ? 'pitch' : 'timer';
+      stopAndReset(false);
+      saveSettings();
+    }
+
+    function setReadyDuration() {
+      activePhase = settings.mode === 'sequence' ? 'pitch' : 'timer';
+      totalMs = getDurationForPhase(activePhase) * 1000;
+      remainingMs = totalMs;
+    }
+
+    function updateView() {
+      const remainingSeconds = Math.ceil(remainingMs / 1000);
+      const totalSeconds = Math.max(1, Math.ceil(totalMs / 1000));
+      const percent = Math.max(0, Math.min(1, remainingMs / Math.max(1, totalMs)));
+      const isActive = state !== 'ready' && state !== 'done';
+      const modeName = settings.mode === 'sequence' ? 'Pitch + Feedback' : 'Timer';
+
+      modeLabelEl.textContent = modeName;
+      timeEl.textContent = formatTime(remainingSeconds);
+      timeEl.setAttribute('datetime', formatDatetime(remainingSeconds));
+      progressEl.style.transform = `scaleX(${percent})`;
+
+      modeButtons.forEach((button) => {
+        button.classList.toggle('is-active', button.dataset.mode === settings.mode);
       });
-    }
-    
-    function keepAudioAlive() {
-      if (audioReady) {
-        chimeAudio.load();
+
+      timerSettingsEl.classList.toggle('hidden', settings.mode !== 'timer');
+      pitchSettingsEl.classList.toggle('hidden', settings.mode !== 'sequence');
+      feedbackSettingsEl.classList.toggle('hidden', settings.mode !== 'sequence');
+
+      appEl.classList.toggle('settings-collapsed', !settings.setupVisible);
+      settingsToggle.textContent = settings.setupVisible ? 'Done' : 'Setup';
+      settingsToggle.setAttribute('aria-expanded', String(settings.setupVisible));
+
+      phaseEl.className = 'phase';
+      timeEl.classList.remove('is-warning', 'is-danger');
+      progressEl.className = 'progress-bar';
+
+      if (settings.mode === 'timer') {
+        updateSimpleModeLabels(isActive);
+      } else {
+        updateSequenceModeLabels(isActive);
+      }
+
+      if (isActive && remainingSeconds <= DANGER_SECONDS) {
+        timeEl.classList.add('is-danger');
+        progressEl.classList.add('is-danger');
+      } else if (isActive && remainingSeconds <= WARNING_SECONDS) {
+        timeEl.classList.add('is-warning');
+        progressEl.classList.add('is-warning');
       }
     }
-    
-    setInterval(keepAudioAlive, 25000);
-    
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        reloadAudio();
-        if (audioReady) {
-          chimeAudio.load();
-        }
-      }
-    });
 
-    function formatTime(s) {
-      const mins = Math.floor(s / 60);
-      const secs = s % 60;
-      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    function updateSimpleModeLabels(isActive) {
+      phaseEl.classList.add('is-timer');
+
+      if (state === 'done') {
+        phaseEl.textContent = 'Time is up';
+        primaryBtn.textContent = 'Start';
+        return;
+      }
+
+      if (isActive) {
+        phaseEl.textContent = 'Running';
+        primaryBtn.textContent = 'Next';
+        return;
+      }
+
+      phaseEl.textContent = 'Ready';
+      primaryBtn.textContent = 'Start';
     }
 
-    function updateDisplay() {
-      timeEl.textContent = formatTime(seconds);
-      
-      const percent = (seconds / totalSeconds) * 100;
-      progressEl.style.width = `${percent}%`;
+    function updateSequenceModeLabels(isActive) {
+      if (state === 'feedback') {
+        phaseEl.textContent = 'Feedback';
+        phaseEl.classList.add('is-feedback');
+        progressEl.classList.add('is-feedback');
+        primaryBtn.textContent = 'Next';
+        return;
+      }
 
-      timeEl.classList.remove('warning', 'danger');
-      progressEl.classList.remove('warning', 'danger');
+      if (state === 'pitch') {
+        phaseEl.textContent = 'Presentation';
+        phaseEl.classList.add('is-pitch');
+        primaryBtn.textContent = 'Feedback';
+        return;
+      }
 
-      if (state === 'pitch' || state === 'feedback') {
-        if (seconds <= 10) {
-          timeEl.classList.add('danger');
-          progressEl.classList.add('danger');
-        } else if (seconds <= 30) {
-          timeEl.classList.add('warning');
-          progressEl.classList.add('warning');
-        }
+      if (state === 'done') {
+        phaseEl.textContent = 'Session complete';
+        primaryBtn.textContent = 'Start';
+        return;
+      }
+
+      phaseEl.textContent = 'Ready';
+      primaryBtn.textContent = 'Start presentation';
+    }
+
+    function startPhase(phase) {
+      unlockAudio();
+      activePhase = phase;
+      state = phase;
+      totalMs = getDurationForPhase(phase) * 1000;
+      remainingMs = totalMs;
+      deadline = performance.now() + totalMs;
+      startTicker();
+      requestWakeLock();
+      updateView();
+    }
+
+    function startTicker() {
+      clearTicker();
+      ticker = window.setInterval(tick, 100);
+      tick();
+    }
+
+    function clearTicker() {
+      if (ticker) {
+        window.clearInterval(ticker);
+        ticker = null;
       }
     }
 
     function tick() {
-      if (seconds > 0) {
-        seconds--;
-        updateDisplay();
-        
-        if (seconds === 5) {
-          chimeAudio.load();
+      remainingMs = Math.max(0, deadline - performance.now());
+      updateView();
+
+      if (remainingMs <= 0) {
+        completePhase();
+      }
+    }
+
+    function completePhase() {
+      clearTicker();
+      remainingMs = 0;
+
+      if (settings.mode === 'sequence' && state === 'pitch') {
+        playSound('phase');
+        flashScreen();
+        startPhase('feedback');
+        return;
+      }
+
+      state = 'done';
+      playSound('final');
+      flashScreen();
+      releaseWakeLock();
+      updateView();
+    }
+
+    function handlePrimary() {
+      unlockAudio();
+
+      if (settings.mode === 'timer') {
+        if (state === 'timer') {
+          stopAndReset(true);
+        } else {
+          startPhase('timer');
         }
-      } else {
-        clearInterval(interval);
-        interval = null;
-        
-        if (state === 'pitch') {
-          playChime();
-          startFeedback();
-        } else if (state === 'feedback') {
-          playChime();
-          state = 'done';
-          phaseEl.textContent = 'Time\'s Up';
-          phaseEl.className = 'phase';
-          mainBtn.textContent = 'Next Founder';
-          hintEl.textContent = 'Click to reset for next founder';
-        }
+        return;
       }
+
+      if (state === 'pitch') {
+        startPhase('feedback');
+        return;
+      }
+
+      if (state === 'feedback') {
+        stopAndReset(true);
+        return;
+      }
+
+      startPhase('pitch');
     }
 
-    function startPitch() {
-      state = 'pitch';
-      seconds = PITCH_DURATION;
-      totalSeconds = PITCH_DURATION;
-      
-      phaseEl.textContent = 'Pitch';
-      phaseEl.className = 'phase pitch';
-      mainBtn.textContent = 'Skip to Feedback';
-      resetBtn.classList.remove('hidden');
-      hintEl.textContent = 'Click to skip to Q&A';
-      
-      updateDisplay();
-      interval = setInterval(tick, 1000);
-    }
-
-    function startFeedback() {
-      if (interval) {
-        clearInterval(interval);
-      }
-      
-      state = 'feedback';
-      seconds = FEEDBACK_DURATION;
-      totalSeconds = FEEDBACK_DURATION;
-      
-      phaseEl.textContent = 'Feedback';
-      phaseEl.className = 'phase feedback';
-      mainBtn.textContent = 'End Session';
-      hintEl.textContent = 'Q&A in progress';
-      
-      updateDisplay();
-      interval = setInterval(tick, 1000);
-    }
-
-    function reset() {
-      if (interval) {
-        clearInterval(interval);
-        interval = null;
-      }
-      
+    function stopAndReset(save = true) {
+      clearTicker();
+      releaseWakeLock();
       state = 'ready';
-      seconds = PITCH_DURATION;
-      totalSeconds = PITCH_DURATION;
-      
-      phaseEl.textContent = 'Ready';
-      phaseEl.className = 'phase';
-      timeEl.classList.remove('warning', 'danger');
-      progressEl.classList.remove('warning', 'danger');
-      mainBtn.textContent = 'Start Pitch';
-      resetBtn.classList.add('hidden');
-      hintEl.textContent = 'Press Space or click to control';
-      
-      updateDisplay();
+      setReadyDuration();
+      if (save) {
+        saveSettings();
+      }
+      updateView();
     }
 
-    function handleMain() {
-      switch (state) {
-        case 'ready':
-          startPitch();
-          break;
-        case 'pitch':
-          startFeedback();
-          break;
-        case 'feedback':
-        case 'done':
-          reset();
-          break;
+    function flashScreen() {
+      document.body.classList.remove('flash');
+      void document.body.offsetWidth;
+      document.body.classList.add('flash');
+      timeEl.classList.add('pulse');
+      window.setTimeout(() => timeEl.classList.remove('pulse'), 240);
+    }
+
+    function unlockAudio() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        return Promise.resolve();
+      }
+
+      if (!audioContext) {
+        audioContext = new AudioContextClass();
+      }
+
+      if (audioContext.state === 'suspended') {
+        return audioContext.resume().catch(() => {});
+      }
+
+      return Promise.resolve();
+    }
+
+    function playSound(kind) {
+      unlockAudio().then(() => {
+        if (!audioContext) {
+          return;
+        }
+
+        const now = audioContext.currentTime + 0.025;
+        if (kind === 'phase') {
+          playBell(now, [523.25, 659.25, 783.99], 0.72, 0.28);
+        } else {
+          playBell(now, [392.0, 523.25, 659.25], 0.82, 0.3);
+          playBell(now + 0.36, [523.25, 659.25, 880.0], 0.92, 0.24);
+        }
+      });
+    }
+
+    function playBell(startTime, frequencies, duration, volume) {
+      frequencies.forEach((frequency, index) => {
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const offset = index * 0.018;
+        const start = startTime + offset;
+        const end = start + duration + index * 0.08;
+
+        oscillator.type = index === 0 ? 'sine' : 'triangle';
+        oscillator.frequency.setValueAtTime(frequency, start);
+        oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.992, end);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume / (index + 1.2), start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(start);
+        oscillator.stop(end + 0.04);
+      });
+    }
+
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator) || wakeLock) {
+        return;
+      }
+
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => {
+          wakeLock = null;
+        });
+      } catch {
+        wakeLock = null;
       }
     }
 
-    function unlockAndMain() {
-      initAudio();
-      handleMain();
+    function releaseWakeLock() {
+      if (!wakeLock) {
+        return;
+      }
+
+      wakeLock.release().catch(() => {});
+      wakeLock = null;
     }
 
-    mainBtn.addEventListener('click', unlockAndMain);
-    mainBtn.addEventListener('touchend', (e) => {
-      e.preventDefault();
-      unlockAndMain();
-    });
-    
-    resetBtn.addEventListener('click', reset);
-    
-    const testBtn = document.getElementById('testSound');
-    testBtn.addEventListener('click', () => {
-      initAudio();
-      playChime();
-    });
-    testBtn.addEventListener('touchend', (e) => {
-      e.preventDefault();
-      initAudio();
-      playChime();
+    function handleInputChange() {
+      readInputsToSettings();
+      if (state === 'ready' || state === 'done') {
+        setReadyDuration();
+        updateView();
+      }
+    }
+
+    modeButtons.forEach((button) => {
+      button.addEventListener('click', () => setMode(button.dataset.mode));
     });
 
-    document.addEventListener('keydown', (e) => {
-      if (e.code === 'Space') {
-        e.preventDefault();
-        initAudio();
-        handleMain();
-      } else if (e.code === 'Escape' || e.code === 'KeyR') {
-        reset();
+    Object.values(inputs).forEach((input) => {
+      input.addEventListener('input', handleInputChange);
+      input.addEventListener('change', handleInputChange);
+      input.addEventListener('blur', () => {
+        readInputsToSettings();
+        syncInputs();
+        if (state === 'ready' || state === 'done') {
+          setReadyDuration();
+          updateView();
+        }
+      });
+    });
+
+    primaryBtn.addEventListener('click', handlePrimary);
+    testSoundBtn.addEventListener('click', () => {
+      unlockAudio().then(() => playSound('final'));
+    });
+
+    settingsToggle.addEventListener('click', () => {
+      settings.setupVisible = !settings.setupVisible;
+      saveSettings();
+      updateView();
+    });
+
+    stageEl.addEventListener('click', (event) => {
+      if (!event.target.closest('button, input')) {
+        handlePrimary();
       }
     });
 
-    document.body.addEventListener('touchstart', initAudio, { once: true });
+    document.addEventListener('pointerdown', unlockAudio, { once: true });
 
-    updateDisplay();
+    document.addEventListener('keydown', (event) => {
+      const primaryKeys = ['Space', 'Enter', 'ArrowRight', 'PageDown'];
+      const resetKeys = ['Escape', 'KeyR', 'ArrowLeft', 'PageUp'];
+
+      if (primaryKeys.includes(event.code)) {
+        event.preventDefault();
+        handlePrimary();
+      } else if (resetKeys.includes(event.code)) {
+        event.preventDefault();
+        stopAndReset();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state !== 'ready' && state !== 'done') {
+        requestWakeLock();
+        tick();
+      }
+    });
+
+    syncInputs();
+    setReadyDuration();
+    updateView();
   </script>
 </body>
 </html>
